@@ -1,0 +1,158 @@
+name: saft-bordeaux-pdp
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - pdp-internal
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - pdp-internal
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    image: saft-bordeaux-pdp-app:${APP_VERSION:-local}
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    restart: unless-stopped
+    command: ['node', 'apps/api/dist/main.js']
+    environment:
+      NODE_ENV: production
+      API_PORT: 3001
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      REDIS_URL: redis://redis:6379
+      STORAGE_ROOT: /data/documents
+    ports:
+      - '127.0.0.1:3001:3001'
+    volumes:
+      - ./storage/private:/data/documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/api/v1/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pdp-internal
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+  worker:
+    image: saft-bordeaux-pdp-app:${APP_VERSION:-local}
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    restart: unless-stopped
+    command: ['node', 'apps/worker/dist/main.js']
+    environment:
+      NODE_ENV: production
+      WORKER_HEALTH_PORT: 3002
+      APP_VERSION: ${APP_VERSION:-0.1.0}
+      REDIS_URL: redis://redis:6379
+      STORAGE_ROOT: /data/documents
+    ports:
+      - '127.0.0.1:3002:3002'
+    volumes:
+      - ./storage/private:/data/documents
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3002/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pdp-internal
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+  web:
+    image: saft-bordeaux-pdp-app:${APP_VERSION:-local}
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    restart: unless-stopped
+    command: ['npm', 'run', 'start', '--workspace=@pdp/web']
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/login').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pdp-internal
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  pdp-internal:
+    driver: bridge

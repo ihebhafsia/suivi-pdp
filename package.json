@@ -1,0 +1,51 @@
+{
+  "name": "saft-bordeaux-pdp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monorepo de suivi des plans de prévention du site SAFT Bordeaux",
+  "packageManager": "npm@10.9.0",
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.9.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "overrides": {
+    "@nestjs/swagger": {
+      "js-yaml": "5.2.2"
+    },
+    "minimatch": "10.2.6",
+    "next": {
+      "postcss": "8.5.25",
+      "sharp": "0.35.3"
+    }
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "typecheck": "turbo run typecheck",
+    "prisma:generate": "npm run prisma:generate --workspace=@pdp/database",
+    "prisma:validate": "npm run prisma:validate --workspace=@pdp/database",
+    "db:migrate": "npm run db:migrate --workspace=@pdp/database",
+    "db:deploy": "npm run db:deploy --workspace=@pdp/database"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "@next/eslint-plugin-next": "^15.5.22",
+    "@types/node": "^22.13.0",
+    "eslint": "^9.20.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.0",
+    "turbo": "^2.4.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.24.0",
+    "vitest": "^3.0.0"
+  }
+}

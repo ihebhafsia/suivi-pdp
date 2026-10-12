@@ -1,0 +1,25 @@
+{
+  "name": "@pdp/worker",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@pdp/shared-types": "*",
+    "@pdp/storage": "*",
+    "@pdp/validation": "*",
+    "bullmq": "^5.41.0",
+    "ioredis": "^5.5.0",
+    "pino": "^9.6.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}

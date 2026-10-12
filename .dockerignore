@@ -1,0 +1,15 @@
+.git
+.gitignore
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+coverage
+**/coverage
+.turbo
+.env
+storage/private/*
+storage/quarantine/*
+*.log
